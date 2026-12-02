@@ -17,7 +17,6 @@ import { useEffect, useRef, useState } from "react";
 import axiosInstance from "../api/axiosInstance";
 import { useNavigate } from "react-router-dom";
 
-
 type HomeCategory = {
   _id?: string;
   name: string;
@@ -31,6 +30,23 @@ const Home = () => {
   const categorySliderRef = useRef<HTMLDivElement>(null);
   const [canScrollPrevious, setCanScrollPrevious] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(true);
+  const [popularProducts, setPopularProducts] = useState([]);
+
+  // fetching popular products
+  const getPopularProducts = async () => {
+    try {
+      const products = await axiosInstance.get("/product/popular");
+
+      if (products.status === 200) {
+        setPopularProducts(products.data.product);
+        return;
+      }
+
+      console.log("Error fetching popular products");
+    } catch (error) {
+      console.log("Error fetching popular products", error);
+    }
+  };
 
   const updateSliderControls = () => {
     const slider = categorySliderRef.current;
@@ -53,29 +69,31 @@ const Home = () => {
     }
 
     slider.scrollBy({
-      left: direction === "next" ? slider.clientWidth * 0.82 : -slider.clientWidth * 0.82,
+      left:
+        direction === "next"
+          ? slider.clientWidth * 0.82
+          : -slider.clientWidth * 0.82,
       behavior: "smooth",
     });
   };
 
-  const allCategories = async()=>{
-    try{
+  const allCategories = async () => {
+    try {
       const response = await axiosInstance.get("/user/categories");
 
-      setCategory(response.data.data)
+      setCategory(response.data.data);
+    } catch (err) {
+      console.log(err);
     }
-    catch(err){
-      console.log(err)
-    }
-  }
+  };
 
-  useEffect(()=>{
+  useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       void allCategories();
     }, 0);
 
     return () => window.clearTimeout(timeoutId);
-  },[])
+  }, []);
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(updateSliderControls);
@@ -87,14 +105,18 @@ const Home = () => {
     };
   }, [category]);
 
+  useEffect(() => {
+    getPopularProducts();
+  }, []);
+
   const displayedCategories: HomeCategory[] = category.length
     ? category
     : menu_list.map((item) => ({
         name: item.menu_name,
         image_url: item.menu_image,
-      }));
+  }));
 
-  
+  console.log("popular products", popularProducts);
   return (
     <div>
       {/* navbar */}
@@ -137,11 +159,19 @@ const Home = () => {
 
             {/* button */}
             <div className="grid grid-cols-2 gap-4 mt-6">
-              <button onClick={() => navigate("/explore")} className="btn-primary flex items-center">
+              <button
+                onClick={() => navigate("/explore")}
+                className="btn-primary flex items-center"
+              >
                 Explore Foods
                 <ArrowRight />
               </button>
-              <button onClick={() => navigate("/my_orders")} className="btn-secondary">Order Now</button>
+              <button
+                onClick={() => navigate("/my_orders")}
+                className="btn-secondary"
+              >
+                Order Now
+              </button>
             </div>
 
             {/* down section */}
@@ -276,11 +306,11 @@ const Home = () => {
             </div>
 
             <div className="mt-4 grid grid-cols-4 gap-3">
-              {food_list.slice(0, 4).map((items) => (
+              {popularProducts?.map((items) => (
                 <DishCard
                   key={items._id}
                   name={items.name}
-                  image={items.image}
+                  image={items.image_url}
                   description={items.description}
                   price={String(items.price)}
                 />
@@ -314,7 +344,7 @@ const Home = () => {
       </div>
 
       {/* footer */}
-      <Footer/>
+      <Footer />
     </div>
   );
 };
