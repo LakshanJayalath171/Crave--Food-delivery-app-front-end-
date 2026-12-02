@@ -7,6 +7,7 @@ import { Minus , Plus } from "lucide-react";
 import { useCartStore } from "../store/cartStore";
 import { useAuthStore } from "../store/authStore";
 import { toast } from "react-toastify";
+import { filterProducts } from "../utils/productFilters";
 
 interface ExploreProduct {
   _id: string;
@@ -17,6 +18,8 @@ interface ExploreProduct {
   category?: string;
   availability?: boolean;
 }
+
+
 
 const Explore = () => {
 
@@ -56,7 +59,7 @@ const Explore = () => {
   const [products, setProducts] = useState<ExploreProduct[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<ExploreProduct | null>(null);
 
-  const [priceRange, setPriceRange] = useState(0);
+  const [priceRange, setPriceRange] = useState(10000);
 
   useEffect(() => {
     let isMounted = true;
@@ -92,7 +95,11 @@ const Explore = () => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedProduct]);
 
-  
+  const filteredProducts = filterProducts({
+    products,
+    priceRange
+  });
+
   return (
     <div className="w-screen h-screen">
       {/* navbar */}
@@ -329,17 +336,22 @@ const Explore = () => {
         {/* products */}
         <div className="w-3/4 flex items-start justify-start overflow-y-auto h-[70vh] gap-4 px-6 py-2">
           <div className="grid grid-cols-3 gap-4">
-            {products?.map((items) => (
-              <DishCard
-                key={items._id}
-                id={items._id}
-                name={items.name}
-                image={items.image_url}
-                description={items.description}
-                price={`Rs. ${items.price}`}
-                onSelect={() => setSelectedProduct(items)}
-              />
-            ))}
+            {/* Render the filtered array rather than the filter function. */}
+            {filteredProducts.length > 0 ? (
+              filteredProducts.map((items) => (
+                <DishCard
+                  key={items._id}
+                  id={items._id}
+                  name={items.name}
+                  image={items.image_url}
+                  description={items.description}
+                  price={`Rs. ${items.price}`}
+                  onSelect={() => setSelectedProduct(items)}
+                />
+              ))
+            ) : (
+              <p>No Products found</p>
+            )}
           </div>
         </div>
       </div>
